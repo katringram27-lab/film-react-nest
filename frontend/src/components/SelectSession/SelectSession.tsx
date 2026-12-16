@@ -51,6 +51,7 @@ export function SelectSession({ sessions, selected = null, onSelect }: SelectSes
             {Object.keys(data).map((day) => <div key={day} className={styles.day}>
                 <div className={styles.label}>{day}</div>
                 {Object.keys(data[day]).map(time => <button
+                type="submit"
                     key={dayTimeKey(day, time)}
                     className={clsx(styles.time, {
                         [styles.place_active]: selected === data[day][time].id
