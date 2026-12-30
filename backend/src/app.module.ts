@@ -1,7 +1,8 @@
 import { Module } from '@nestjs/common';
 import { ConfigModule, ConfigService } from '@nestjs/config';
-import { MongooseModule } from '@nestjs/mongoose';
-import { Film, FilmSchema } from './films/schemas/film.schema';
+import { TypeOrmModule } from '@nestjs/typeorm';
+import { Schedule } from './films/entities/schedule.entity';
+import { Film } from './films/entities/film.entity';
 import { ServeStaticModule } from '@nestjs/serve-static';
 import { join } from 'path';
 import { configProvider } from './app.config.provider';
@@ -17,13 +18,26 @@ import { OrderService } from './order/order.service';
       isGlobal: true,
       cache: true,
     }),
-    MongooseModule.forRootAsync({
+    TypeOrmModule.forRootAsync({
       inject: [ConfigService],
-      useFactory: (configService: ConfigService) => ({
-        uri: configService.getOrThrow<string>('DATABASE_URL'),
-      }),
+      useFactory: (configService: ConfigService) => {
+        const databaseUrl = new URL(
+          configService.getOrThrow<string>('DATABASE_URL'),
+        );
+        return {
+          type: 'postgres',
+          //url: configService.getOrThrow<string>('DATABASE_URL'),
+          host: databaseUrl.hostname,
+          port: Number(databaseUrl.port) || 5432,
+          database: databaseUrl.pathname.slice(1),
+          username: configService.getOrThrow<string>('DATABASE_USERNAME'),
+          password: configService.getOrThrow<string>('DATABASE_PASSWORD'),
+          autoLoadEntities: true,
+          synchronize: true,
+        };
+      },
     }),
-    MongooseModule.forFeature([{ name: Film.name, schema: FilmSchema }]),
+    TypeOrmModule.forFeature([Film, Schedule]),
     // @todo: Добавьте раздачу статических файлов из public
     ServeStaticModule.forRoot({
       rootPath: join(__dirname, '..', 'public', 'content', 'afisha'),
